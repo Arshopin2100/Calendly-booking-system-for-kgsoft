@@ -49,6 +49,16 @@
     dialog { border: 0; border-radius: 12px; padding: 24px; width: min(560px, 94vw); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
     dialog::backdrop { background: rgba(15,23,42,.45); }
     .prod-row td:first-child { white-space: nowrap; }
+    .integ h3 { margin: 0 0 4px; }
+    .integ .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+    .integ .status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; }
+    .integ .status.on::before { background: var(--ok); }
+    .integ .status.warn::before { background: #f59e0b; }
+    .integ section { padding: 22px; margin-bottom: 16px; }
+    .integ code, .integ pre { background: #f3f4f6; border-radius: 6px; padding: 2px 6px; font-size: 13px; word-break: break-all; }
+    .integ pre { padding: 12px; overflow-x: auto; white-space: pre; word-break: normal; max-height: 340px; }
+    .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .inline input { flex: 1; min-width: 220px; }
     @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } .week .d { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -77,6 +87,7 @@
         <button data-tab="bookings" class="on">Bookings</button>
         <button data-tab="products">Products</button>
         <button data-tab="availability">Availability</button>
+        <button data-tab="integrations">Integrations</button>
       </div>
 
       <div id="tab-bookings">
@@ -139,6 +150,68 @@
           <div class="error hidden" id="settings-err"></div>
           <div style="margin-top:20px"><button class="btn">Save availability</button></div>
         </form>
+      </div>
+
+      <div id="tab-integrations" class="hidden integ">
+        <section class="card">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div>
+              <h3>Google Calendar + Google Meet</h3>
+              <p class="muted" style="margin:0 0 12px">Busy times in your calendar are blocked automatically, and every booking is added to the calendar with its own Google Meet link.</p>
+            </div>
+            <div><span class="status" id="g-status">Checking…</span></div>
+          </div>
+          <div id="g-body"></div>
+        </section>
+
+        <form class="card" id="crm-form" style="padding:22px;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div>
+              <h3>CRM (emails &amp; WhatsApp)</h3>
+              <p class="muted" style="margin:0 0 12px">Every booking, cancellation and reminder is sent to your CRM as a webhook. Your CRM then sends the email and WhatsApp messages using its own templates.</p>
+            </div>
+            <div><span class="status" id="crm-status"></span></div>
+          </div>
+          <div class="fld"><label>CRM webhook URL</label><input name="webhookUrl" placeholder="https://your-crm.example.com/webhooks/demo-bookings"></div>
+          <div class="fld"><label>Signing secret</label>
+            <div class="inline"><input name="secret" placeholder="Used to sign each request (X-KGSoft-Signature)"><button type="button" class="btn ghost sm" id="gen-secret">Generate</button></div>
+            <small>Optional. Your CRM can use it to check that requests really come from this booking system.</small></div>
+          <div class="grid2">
+            <div class="fld"><label>Extra auth header name (optional)</label><input name="authHeaderName" placeholder="e.g. Authorization or X-Api-Key"></div>
+            <div class="fld"><label>Extra auth header value</label><input name="authHeaderValue" type="password" placeholder="e.g. Bearer abc123" autocomplete="off"></div>
+          </div>
+          <h3 style="margin-top:8px">Reminders</h3>
+          <p class="muted" style="margin:0 0 10px;font-size:14px">A <code>booking.reminder</code> event is sent to the CRM at each of these times before the demo.</p>
+          <div class="chips" id="rem-chips"></div>
+          <div class="inline" style="margin-top:10px">
+            <input type="number" id="rem-val" min="1" value="1" style="max-width:90px;padding:8px;border:1px solid #d1d5db;border-radius:8px">
+            <select id="rem-unit" style="padding:8px;border:1px solid #d1d5db;border-radius:8px"><option value="1">minutes</option><option value="60" selected>hours</option><option value="1440">days</option></select>
+            <span class="muted">before</span>
+            <button type="button" class="btn ghost sm" id="rem-add">Add reminder</button>
+          </div>
+          <div class="fld" style="margin-top:16px"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="requirePhone" style="width:auto"> Require a WhatsApp number when booking</label></div>
+          <div class="error hidden" id="crm-err"></div>
+          <div class="inline">
+            <button class="btn">Save</button>
+            <button type="button" class="btn ghost" id="crm-test">Send test event</button>
+            <span id="crm-test-result" class="muted" style="font-size:14px"></span>
+          </div>
+        </form>
+
+        <section class="card">
+          <h3>Recent CRM deliveries</h3>
+          <p class="muted" style="margin:0 0 10px;font-size:14px">Failed deliveries are retried automatically (after 1 min, 5 min, 15 min, 1 h, 3 h, 12 h).</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Time</th><th>Event</th><th>Customer</th><th>Status</th><th>Response</th><th></th></tr></thead>
+            <tbody id="deliveries"></tbody>
+          </table></div>
+        </section>
+
+        <section class="card">
+          <h3>What your CRM receives</h3>
+          <p class="muted" style="margin:0 0 10px;font-size:14px">Events: <code>booking.created</code>, <code>booking.updated</code> (Meet link added later), <code>booking.reminder</code>, <code>booking.cancelled</code>, <code>test</code>. Use <code>booking.customer.phoneDigits</code> for WhatsApp and <code>booking.meetingUrl</code> for the join link.</p>
+          <pre id="sample"></pre>
+        </section>
       </div>
     </section>
   </div>

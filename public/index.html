@@ -61,7 +61,7 @@
             </div>
             <div class="row2">
               <div class="field"><label for="f-company">Company</label><input id="f-company" name="company" autocomplete="organization"></div>
-              <div class="field"><label for="f-phone">Phone / WhatsApp</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+              <div class="field"><label for="f-phone">WhatsApp number *</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="+971 50 123 4567"><small class="muted" style="font-size:12px">With country code — we'll send your reminder here.</small></div>
             </div>
             <div class="field"><label for="f-notes">What would you like to see in the demo?</label><textarea id="f-notes" name="notes" rows="4"></textarea></div>
             <div class="error hidden" id="form-error"></div>
@@ -78,6 +78,7 @@
       <p class="muted" id="done-msg"></p>
       <div class="summary" id="done-summary"></div>
       <div class="actions">
+        <a class="btn hidden" id="join" target="_blank" rel="noopener">Join Google Meet</a>
         <a class="btn" id="gcal" target="_blank" rel="noopener">Add to Google Calendar</a>
         <a class="btn ghost" id="ics">Download .ics</a>
         <a class="btn ghost" id="manage">Manage / cancel</a>

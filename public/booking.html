@@ -26,11 +26,12 @@
           <div><strong>${esc(b.product.name)} Demo</strong> · ${b.product.durationMinutes} min</div>
           <div>👤 ${esc(b.name)} (${esc(b.email)})</div>
           <div>📅 ${esc(fmtDateTime(b.start, tz, { timeZoneName: 'short' }))}</div>
-          <div>📍 ${esc(b.product.location || 'Online')}</div>
+          <div>📍 ${b.meetingUrl && !cancelled ? `<a href="${esc(b.meetingUrl)}" target="_blank" rel="noopener">${esc(b.meetingUrl)}</a>` : esc(b.product.location || 'Online')}</div>
         </div>
         ${cancelled || past ? '' : `
           <div class="actions">
-            <a class="btn" target="_blank" rel="noopener" href="${esc(b.googleCalendarUrl)}">Add to Google Calendar</a>
+            ${b.meetingUrl ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.meetingUrl)}">Join Google Meet</a>` : ''}
+            <a class="btn ${b.meetingUrl ? 'ghost' : ''}" target="_blank" rel="noopener" href="${esc(b.googleCalendarUrl)}">Add to Google Calendar</a>
             <a class="btn ghost" href="/api/bookings/${encodeURIComponent(tok)}/ics">Download .ics</a>
           </div>
           <div style="margin-top:28px;text-align:left">

@@ -184,6 +184,8 @@
     const fail = (msg) => { err.textContent = msg; err.classList.remove('hidden'); };
     if (!f.name.trim()) return fail('Please enter your name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return fail('Please enter a valid email address.');
+    const phone = f.phone.replace(/[\s\-().]/g, '').replace(/^00/, '+');
+    if (!/^\+\d{8,15}$/.test(phone)) return fail('Please enter your WhatsApp number with country code, e.g. +971 50 123 4567.');
 
     $('#submit').disabled = true; $('#submit').textContent = 'Scheduling…';
     try {
@@ -204,14 +206,17 @@
   function showDone(res, f) {
     const b = res.booking;
     $('#done-msg').textContent = res.emailSent
-      ? `A calendar invitation has been sent to ${b.email}.`
+      ? `Confirmation and reminders will be sent to ${b.email} and your WhatsApp.`
       : `We look forward to showing you ${b.product.name}. Save the event to your calendar below.`;
     $('#done-summary').innerHTML = `
       <div><strong>${esc(b.product.name)} Demo</strong></div>
       <div>👤 ${esc(b.name)}${f.company ? ' · ' + esc(f.company) : ''}</div>
       <div>📅 ${esc(whenText(b.start))}</div>
       <div>🌐 ${esc(state.tz)}</div>
-      <div>📍 ${esc(b.product.location || 'Online')}</div>`;
+      <div>📍 ${b.meetingUrl ? `<a href="${esc(b.meetingUrl)}" target="_blank" rel="noopener">${esc(b.meetingUrl)}</a>` : esc(b.product.location || 'Online')}</div>`;
+    $('#join').classList.toggle('hidden', !b.meetingUrl);
+    if (b.meetingUrl) $('#join').href = b.meetingUrl;
+    $('#gcal').classList.toggle('ghost', Boolean(b.meetingUrl));
     $('#gcal').href = b.googleCalendarUrl;
     $('#ics').href = `/api/bookings/${encodeURIComponent(res.token)}/ics`;
     $('#manage').href = res.manageUrl;

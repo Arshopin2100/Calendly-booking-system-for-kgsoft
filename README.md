@@ -18,8 +18,17 @@ A self-hosted, Calendly-style booking system for scheduling product demos of
   buffer between demos, minimum notice, how far ahead people can book, and holidays / days off.
 - No double booking: a booked slot (plus buffer) is blocked for **all** products, and each booking
   is re-checked on the server when it's submitted.
-- Optional email: confirmation and cancellation emails with calendar invites for the customer, plus
-  a notification to your team.
+- **Integrations:** connect Google Calendar and your CRM, set reminder times, and see every CRM delivery.
+
+**Automation**
+- **Google Calendar blocking:** times when you're busy in Google Calendar (and any extra calendars you
+  list, e.g. colleagues) are never offered. Checked live again at the moment of booking.
+- **Google Meet:** every booking is added to your Google Calendar with its own Meet link. The link is
+  shown on the confirmation page, in the .ics file, and sent to your CRM.
+- **CRM webhooks:** bookings, cancellations and reminders are POSTed to your CRM, which sends the
+  emails and WhatsApp messages. Failed deliveries are retried automatically.
+- **Reminders:** by default 1 day and 1 hour before each demo (configurable).
+- Optional SMTP email straight from this app, if you ever want it without the CRM.
 
 ## Run it
 
@@ -41,11 +50,53 @@ npm start
 | `PORT` | Port to listen on (default 3000) |
 | `BASE_URL` | Public URL of the site, used in emails and calendar invites |
 | `ADMIN_PASSWORD` | Password for `/admin` (**change it** — default is `admin`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client for Calendar + Meet (see below) |
+| `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_SECRET` | Default CRM webhook (Admin → Integrations overrides it) |
 | `BUSINESS_TIMEZONE` | Initial business time zone on first run (default `Asia/Kolkata`; can be changed in Admin → Availability) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | SMTP server for emails (leave `SMTP_HOST` empty to disable email) |
 | `MAIL_FROM` | Sender, e.g. `"KG Soft Demos <demos@yourdomain.com>"` |
 | `NOTIFY_EMAIL` | Your team address that receives new-booking / cancellation notices |
 | `DATA_DIR` | Where data is stored (default `./data`) |
+
+## Google Calendar + Meet
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/), create (or pick) a project.
+2. **APIs & Services → Library →** enable **Google Calendar API**.
+3. **APIs & Services → OAuth consent screen:** User type *Internal* if you use Google Workspace
+   (otherwise *External*, and publish the app so the connection doesn't expire after 7 days).
+4. **APIs & Services → Credentials → Create credentials → OAuth client ID →** *Web application*.
+   Add the authorised redirect URI: `https://YOUR-DOMAIN/api/google/callback`
+   (the exact value is shown in Admin → Integrations; it is `BASE_URL` + `/api/google/callback`).
+5. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, restart.
+6. In **Admin → Integrations**, click **Connect Google Calendar** and sign in with the account whose
+   calendar should hold the demos (e.g. a shared `demos@` account, or the presenter's).
+
+Optional: list colleagues' calendars under "Also block time from these calendars" so a demo is never
+booked while they're busy.
+
+## CRM webhooks (emails & WhatsApp)
+
+In **Admin → Integrations**, enter your CRM's webhook URL (and optionally a signing secret or an auth
+header such as `Authorization: Bearer …`). Click **Send test event** to check it.
+
+Every event is a `POST` with a JSON body:
+
+| Event | When |
+| --- | --- |
+| `booking.created` | A customer books a demo |
+| `booking.updated` | The Meet link was added after the booking (if Google was slow) |
+| `booking.reminder` | At each reminder time; `reminder.minutesBefore` says which one |
+| `booking.cancelled` | Customer or admin cancels |
+| `test` | The "Send test event" button |
+
+Useful fields: `booking.customer.name/email/phone/phoneDigits/company`, `booking.product.name`,
+`booking.startCustomerLocal` (ready-to-print time in the customer's time zone), `booking.meetingUrl`,
+`booking.manageUrl` (customer's cancel link). The full example is shown in Admin → Integrations.
+
+Headers: `X-KGSoft-Event`, `X-KGSoft-Delivery` (unique id — use it to ignore duplicates),
+`X-KGSoft-Timestamp`, and `X-KGSoft-Signature: sha256=<hex>` when a secret is set, where the hex is
+`HMAC-SHA256(secret, timestamp + "." + rawBody)`. Any 2xx response counts as delivered; anything else
+is retried after 1 min, 5 min, 15 min, 1 h, 3 h and 12 h.
 
 ## Data
 

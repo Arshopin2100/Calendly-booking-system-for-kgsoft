@@ -1,6 +1,6 @@
 (() => {
   let token = sessionStorage.getItem('adminToken');
-  let bookings = [], products = [], settings = null, bizTz = 'UTC';
+  let bookings = [], products = [], settings = null, bizTz = 'UTC', googleOn = false, crmOn = false, integ = null;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   const call = (url, opts = {}) => api(url, { ...opts, headers: { Authorization: `Bearer ${token}` } }).catch((e) => {
@@ -34,17 +34,20 @@
   document.querySelector('.tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-    for (const t of ['bookings', 'products', 'availability']) $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
+    for (const t of ['bookings', 'products', 'availability', 'integrations']) $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
     if (b.dataset.tab === 'bookings') loadBookings();
+    if (b.dataset.tab === 'integrations') loadIntegrations();
   });
 
   // ---------- Bookings ----------
   async function loadBookings() {
     const data = await call('/api/admin/bookings');
-    bookings = data.bookings; bizTz = data.timezone;
-    $('#email-status').textContent = data.emailEnabled
-      ? 'Email notifications are ON.'
-      : 'Email notifications are OFF — set SMTP_HOST (and related settings) on the server to email customers automatically.';
+    bookings = data.bookings; bizTz = data.timezone; googleOn = data.googleConnected; crmOn = data.crmEnabled;
+    $('#email-status').textContent = [
+      googleOn ? 'Google Calendar + Meet: connected.' : 'Google Calendar + Meet: not connected (see Integrations).',
+      crmOn ? 'CRM webhooks: on.' : 'CRM webhooks: off (see Integrations).',
+      data.emailEnabled ? 'SMTP email: on.' : '',
+    ].filter(Boolean).join(' ');
     renderBookings();
   }
 
@@ -81,7 +84,9 @@
       return `<tr>
         <td><strong>${esc(fmtDateTime(b.start, bizTz, { weekday: 'short', year: undefined, month: 'short' }))}</strong><br>
           <span class="muted" style="font-size:12px">${esc(bizTz)} · customer in ${esc(b.timezone)}</span></td>
-        <td><span class="dot" style="background:${esc(color(b.productId))}"></span>${esc(b.productName)}</td>
+        <td><span class="dot" style="background:${esc(color(b.productId))}"></span>${esc(b.productName)}
+          ${b.meetingUrl ? `<br><a href="${esc(b.meetingUrl)}" target="_blank" rel="noopener" style="font-size:13px">Google Meet ↗</a>`
+            : b.status === 'confirmed' && !past && googleOn ? `<br><button class="link-btn" style="font-size:13px" data-meet="${b.id}" title="${esc(b.meetingError || '')}">+ Create Meet</button>` : ''}</td>
         <td><strong>${esc(b.name)}</strong>${b.company ? `<br>${esc(b.company)}` : ''}<br>
           <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>${b.phone ? `<br>${esc(b.phone)}` : ''}</td>
         <td class="notes">${esc(b.notes || '')}${b.cancelReason ? `<br><em>Cancel reason: ${esc(b.cancelReason)}</em>` : ''}</td>
@@ -94,7 +99,13 @@
   ['#f-when', '#f-product'].forEach((s) => $(s).addEventListener('change', renderBookings));
   $('#f-search').addEventListener('input', renderBookings);
   $('#rows').addEventListener('click', async (e) => {
-    const c = e.target.closest('[data-cancel]'), d = e.target.closest('[data-delete]');
+    const c = e.target.closest('[data-cancel]'), d = e.target.closest('[data-delete]'), m = e.target.closest('[data-meet]');
+    if (m) {
+      m.disabled = true;
+      try { await call(`/api/admin/bookings/${m.dataset.meet}/meeting`, { method: 'POST' }); toast('Google Meet created'); }
+      catch (err) { toast(err.message); }
+      return loadBookings();
+    }
     if (c) {
       const reason = prompt('Cancel this demo? The customer will be notified if email is configured.\n\nReason (optional):');
       if (reason === null) return;
@@ -236,6 +247,143 @@
       $('#settings-err').classList.add('hidden'); toast('Availability saved');
     } catch (err) { $('#settings-err').textContent = err.message; $('#settings-err').classList.remove('hidden'); }
   });
+
+  // ---------- Integrations ----------
+  const remLabel = (m) => m % 1440 === 0 ? `${m / 1440} day${m === 1440 ? '' : 's'}` : m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} min`;
+
+  async function loadIntegrations() {
+    integ = await call('/api/admin/integrations');
+    const g = integ.google;
+    const gs = $('#g-status');
+    gs.className = 'status ' + (g.connected ? 'on' : g.configured ? 'warn' : '');
+    gs.textContent = g.connected ? `Connected${g.email ? ' as ' + g.email : ''}` : g.configured ? 'Not connected' : 'Not set up';
+    if (!g.configured) {
+      $('#g-body').innerHTML = `<p style="margin:0;font-size:14px">To turn this on, create a Google OAuth client (see README, “Google Calendar + Meet”) and set
+        <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> on the server. Use this redirect URI:<br><code>${esc(g.redirectUri)}</code></p>`;
+    } else {
+      $('#g-body').innerHTML = `
+        ${g.lastError ? `<p class="error" style="margin-top:0">Last Google error: ${esc(g.lastError.message)}</p>` : ''}
+        <div class="grid2">
+          <div class="fld"><label>Calendar for demo events</label><input id="g-cal" value="${esc(g.calendarId)}" placeholder="primary">
+            <small><code>primary</code> = the main calendar of the connected account, or paste a calendar ID.</small></div>
+          <div class="fld"><label>Also block time from these calendars</label><input id="g-busy" value="${esc(g.busyCalendars.join(', '))}" placeholder="colleague@kgsoft.com, team-calendar-id">
+            <small>Comma-separated. The connected account must be able to see their free/busy.</small></div>
+        </div>
+        <div class="fld"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="g-invite" style="width:auto" ${integ.googleInviteCustomer ? 'checked' : ''}>
+          Also send the customer a Google Calendar invite (off = your CRM handles all customer messages)</label></div>
+        <div class="inline">
+          ${g.connected ? '<button class="btn" id="g-save">Save calendar settings</button><button class="btn ghost" id="g-disconnect">Disconnect</button>'
+            : '<button class="btn" id="g-connect">Connect Google Calendar</button>'}
+        </div>`;
+      $('#g-connect')?.addEventListener('click', async () => { location.href = (await call('/api/admin/google/connect')).url; });
+      $('#g-disconnect')?.addEventListener('click', async () => {
+        if (!confirm('Disconnect Google Calendar? New bookings will no longer get Meet links or block calendar time.')) return;
+        await call('/api/admin/google/disconnect', { method: 'POST' }); toast('Disconnected'); loadIntegrations();
+      });
+      $('#g-save')?.addEventListener('click', async () => {
+        await call('/api/admin/integrations', { method: 'PUT', body: {
+          google: { calendarId: $('#g-cal').value.trim(), busyCalendars: $('#g-busy').value.split(',').map((x) => x.trim()).filter(Boolean) },
+          googleInviteCustomer: $('#g-invite').checked } });
+        toast('Saved'); loadIntegrations();
+      });
+    }
+
+    const f = $('#crm-form');
+    for (const k of ['webhookUrl', 'secret', 'authHeaderName', 'authHeaderValue']) f[k].value = integ.crm[k] || '';
+    if (integ.crm.envUrl) f.webhookUrl.placeholder = `${integ.crm.envUrl} (from server .env)`;
+    f.requirePhone.checked = integ.requirePhone;
+    $('#crm-status').className = 'status ' + (integ.crm.enabled ? 'on' : '');
+    $('#crm-status').textContent = integ.crm.enabled ? 'Sending' : 'Off';
+    renderReminders();
+    renderDeliveries();
+    $('#sample').textContent = JSON.stringify(samplePayload(), null, 2);
+  }
+
+  function renderReminders() {
+    const list = integ.reminderMinutesBefore;
+    $('#rem-chips').innerHTML = list.map((m) => `<span class="chip">${remLabel(m)} before<button type="button" data-rem="${m}">✕</button></span>`).join('')
+      || '<span class="muted" style="font-size:14px">No reminders.</span>';
+  }
+  $('#rem-add').onclick = () => {
+    const m = Math.round(+$('#rem-val').value * +$('#rem-unit').value);
+    if (m >= 5 && !integ.reminderMinutesBefore.includes(m)) { integ.reminderMinutesBefore.push(m); integ.reminderMinutesBefore.sort((a, b) => b - a); renderReminders(); }
+    else if (m < 5) toast('Minimum is 5 minutes');
+  };
+  $('#rem-chips').addEventListener('click', (e) => {
+    const m = e.target.dataset.rem;
+    if (m) { integ.reminderMinutesBefore = integ.reminderMinutesBefore.filter((x) => x !== +m); renderReminders(); }
+  });
+  $('#gen-secret').onclick = () => {
+    const a = new Uint8Array(24); crypto.getRandomValues(a);
+    $('#crm-form').secret.value = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+  };
+
+  $('#crm-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await call('/api/admin/integrations', { method: 'PUT', body: {
+        crm: { webhookUrl: f.webhookUrl.value.trim(), secret: f.secret.value.trim(), authHeaderName: f.authHeaderName.value.trim(), authHeaderValue: f.authHeaderValue.value },
+        reminderMinutesBefore: integ.reminderMinutesBefore, requirePhone: f.requirePhone.checked } });
+      $('#crm-err').classList.add('hidden'); toast('CRM settings saved'); loadIntegrations();
+    } catch (err) { $('#crm-err').textContent = err.message; $('#crm-err').classList.remove('hidden'); }
+  });
+
+  $('#crm-test').onclick = async () => {
+    const out = $('#crm-test-result');
+    out.textContent = 'Sending…';
+    try {
+      const r = await call('/api/admin/crm/test', { method: 'POST' });
+      out.textContent = r.status === 'delivered' ? `✅ Delivered (${r.response})` : `❌ ${r.error || 'Failed'} ${r.response ? '— ' + r.response : ''}`;
+    } catch (err) { out.textContent = '❌ ' + err.message; }
+    loadIntegrations();
+  };
+
+  function renderDeliveries() {
+    const rows = integ.deliveries;
+    $('#deliveries').innerHTML = rows.length ? rows.map((w) => `<tr>
+      <td style="white-space:nowrap">${esc(new Date(w.createdAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }))}</td>
+      <td><code>${esc(w.event)}</code></td>
+      <td>${esc(w.customer || '')}</td>
+      <td><span class="pill ${w.status === 'delivered' ? 'confirmed' : w.status === 'failed' ? 'cancelled' : 'past'}">${esc(w.status)}</span>
+        <br><span class="muted" style="font-size:12px">${w.attempts} attempt${w.attempts === 1 ? '' : 's'}</span></td>
+      <td class="notes">${esc(w.lastResponse || w.lastError || '')}</td>
+      <td>${w.status !== 'delivered' ? `<button class="btn ghost sm" data-retry="${w.id}">Retry now</button>` : ''}</td>
+    </tr>`).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">Nothing sent yet.</td></tr>';
+  }
+  $('#deliveries').addEventListener('click', async (e) => {
+    const r = e.target.dataset.retry;
+    if (!r) return;
+    await call(`/api/admin/webhooks/${r}/retry`, { method: 'POST' });
+    toast('Retrying…'); setTimeout(loadIntegrations, 1500);
+  });
+
+  function samplePayload() {
+    return {
+      event: 'booking.reminder', id: 'a1b2c3d4e5f60718', occurredAt: '2027-01-05T03:30:00.000Z',
+      booking: {
+        id: '9f8e7d6c5b4a3921', status: 'confirmed', start: '2027-01-05T04:30:00.000Z', end: '2027-01-05T05:00:00.000Z', durationMinutes: 30,
+        customerTimezone: 'Asia/Dubai', businessTimezone: bizTz,
+        startCustomerLocal: 'Tuesday, 5 January 2027 at 8:30 am GMT+4', startBusinessLocal: 'Tuesday, 5 January 2027 at 10:00 am IST',
+        product: { id: 'p1', name: 'Gas ERP' },
+        customer: { name: 'Ahmed Ali', email: 'ahmed@example.com', phone: '+971501234567', phoneDigits: '971501234567', company: 'Acme Gas', notes: 'Inventory module' },
+        meetingUrl: 'https://meet.google.com/abc-defg-hij', meetingProvider: 'google_meet', calendarEventUrl: 'https://www.google.com/calendar/event?eid=…',
+        manageUrl: location.origin + '/booking.html?t=…', icsUrl: location.origin + '/api/bookings/…/ics', addToGoogleCalendarUrl: 'https://calendar.google.com/calendar/render?…',
+        createdAt: '2027-01-02T09:12:00.000Z', cancelledAt: null, cancelledBy: null, cancelReason: null,
+      },
+      company: { name: 'KG Soft Technologies' },
+      reminder: { minutesBefore: 60 },
+    };
+  }
+
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('google')) {
+    history.replaceState(null, '', '/admin');
+    setTimeout(() => {
+      toast(qp.get('google') === 'connected' ? 'Google Calendar connected ✅' : `Google connection failed: ${qp.get('msg') || ''}`);
+      document.querySelector('.tabs button[data-tab=integrations]')?.click();
+    }, 300);
+  }
 
   if (token) start(); else $('#login').classList.remove('hidden');
 })();
