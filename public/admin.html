@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Demo Bookings — Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .wrap { max-width: 1180px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+    .top h1 { margin: 0; font-size: 22px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tabs button { border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 8px 16px; font-weight: 600; }
+    .tabs button.on { background: var(--text); color: #fff; border-color: var(--text); }
+    .panel { padding: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { padding: 14px 16px; }
+    .stat b { display: block; font-size: 26px; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filters select, .filters input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+    .filters input { flex: 1; min-width: 200px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .pill.confirmed { background: #dcfce7; color: #166534; }
+    .pill.cancelled { background: #fee2e2; color: #991b1b; }
+    .pill.past { background: #f3f4f6; color: #4b5563; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+    .sm { padding: 6px 12px; font-size: 13px; border-radius: 16px; }
+    .table-wrap { overflow-x: auto; }
+    .notes { color: var(--muted); font-size: 13px; max-width: 280px; white-space: pre-line; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .fld { margin-bottom: 14px; }
+    .fld label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    .fld input, .fld textarea, .fld select { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; }
+    .fld small { color: var(--muted); }
+    .week .d { display: grid; grid-template-columns: 130px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: start; }
+    .week .ranges { display: flex; flex-direction: column; gap: 6px; }
+    .week .r { display: flex; gap: 6px; align-items: center; }
+    .week input[type=time] { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; }
+    .link-btn { background: none; border: 0; color: var(--brand); padding: 0; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { background: var(--brand-soft); color: var(--brand); border-radius: 14px; padding: 4px 10px; font-size: 13px; }
+    .chip button { background: none; border: 0; color: inherit; margin-left: 4px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 18px; border-radius: 8px; z-index: 10; }
+    dialog { border: 0; border-radius: 12px; padding: 24px; width: min(560px, 94vw); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+    dialog::backdrop { background: rgba(15,23,42,.45); }
+    .prod-row td:first-child { white-space: nowrap; }
+    @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } .week .d { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Login -->
+    <section id="login" class="card done hidden">
+      <h2>Admin login</h2>
+      <form id="login-form">
+        <div class="fld"><input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" required></div>
+        <div class="error hidden" id="login-err"></div>
+        <button class="btn">Log in</button>
+      </form>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="app" class="hidden">
+      <div class="top">
+        <h1>📅 Demo Bookings</h1>
+        <div style="display:flex;gap:8px">
+          <a class="btn ghost sm" href="/" target="_blank">Open booking page ↗</a>
+          <button class="btn ghost sm" id="logout">Log out</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button data-tab="bookings" class="on">Bookings</button>
+        <button data-tab="products">Products</button>
+        <button data-tab="availability">Availability</button>
+      </div>
+
+      <div id="tab-bookings">
+        <div class="stats" id="stats"></div>
+        <div class="card panel">
+          <div class="filters">
+            <select id="f-when">
+              <option value="upcoming">Upcoming</option>
+              <option value="past">Past</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="all">All</option>
+            </select>
+            <select id="f-product"><option value="">All products</option></select>
+            <input id="f-search" placeholder="Search name, email, company…">
+            <button class="btn ghost sm" id="export">Export CSV</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>When</th><th>Product</th><th>Customer</th><th>Notes</th><th>Status</th><th></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table></div>
+          <p class="muted" id="email-status" style="font-size:13px;margin-bottom:0"></p>
+        </div>
+      </div>
+
+      <div id="tab-products" class="hidden">
+        <div class="card panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 style="margin:0">Products offered for demos</h3>
+            <button class="btn sm" id="add-product">+ Add product</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Product</th><th>Duration</th><th>Visible</th><th>Direct booking link</th><th></th></tr></thead>
+            <tbody id="prod-rows"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div id="tab-availability" class="hidden">
+        <form class="card panel" id="settings-form">
+          <div class="grid2">
+            <div class="fld"><label>Company name</label><input name="companyName"></div>
+            <div class="fld"><label>Your time zone</label><select name="timezone" id="s-tz"></select>
+              <small>Working hours below are in this time zone. Customers see times in their own.</small></div>
+          </div>
+          <h3>Weekly hours</h3>
+          <div class="week" id="week"></div>
+          <h3 style="margin-top:22px">Scheduling rules</h3>
+          <div class="grid2">
+            <div class="fld"><label>Start times every (minutes)</label><input type="number" name="slotIntervalMinutes" min="5" max="240"></div>
+            <div class="fld"><label>Buffer between demos (minutes)</label><input type="number" name="bufferMinutes" min="0" max="240"></div>
+            <div class="fld"><label>Minimum notice (hours)</label><input type="number" name="minNoticeHours" min="0" max="720"></div>
+            <div class="fld"><label>Bookable up to (days ahead)</label><input type="number" name="maxDaysAhead" min="1" max="365"></div>
+          </div>
+          <h3>Days off / holidays</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input type="date" id="block-date" style="padding:8px;border:1px solid #d1d5db;border-radius:8px">
+            <button type="button" class="btn ghost sm" id="block-add">Block this date</button>
+          </div>
+          <div class="chips" id="blocked"></div>
+          <div class="error hidden" id="settings-err"></div>
+          <div style="margin-top:20px"><button class="btn">Save availability</button></div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="prod-dialog">
+    <form id="prod-form" method="dialog">
+      <h3 style="margin-top:0" id="prod-title">Product</h3>
+      <div class="grid2">
+        <div class="fld"><label>Name *</label><input name="name" required></div>
+        <div class="fld"><label>Tagline</label><input name="tagline" placeholder="e.g. Product demo"></div>
+        <div class="fld"><label>Duration (minutes)</label><input name="durationMinutes" type="number" min="5" max="480" required></div>
+        <div class="fld"><label>Colour</label><input name="color" type="color" style="height:40px;padding:2px"></div>
+      </div>
+      <div class="fld"><label>Location / meeting info</label><input name="location" placeholder="Google Meet, Zoom, office address…"></div>
+      <div class="fld"><label>Description</label><textarea name="description" rows="4"></textarea></div>
+      <div class="fld"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="active" style="width:auto"> Show on booking page</label></div>
+      <div class="error hidden" id="prod-err"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" class="btn ghost" id="prod-cancel">Cancel</button>
+        <button class="btn" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/common.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>

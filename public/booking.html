@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Demo Booking</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <section class="card done" id="box"><div class="loading">Loading your booking…</div></section>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+  (async () => {
+    const tok = new URLSearchParams(location.search).get('t') || '';
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const box = $('#box');
+    function render(b) {
+      const cancelled = b.status === 'cancelled';
+      const past = Date.parse(b.end) < Date.now();
+      box.innerHTML = `
+        <div class="check ${cancelled ? 'x' : ''}">${cancelled ? '✕' : '✓'}</div>
+        <h2>${cancelled ? 'This demo was cancelled' : past ? 'This demo has taken place' : 'Your demo is confirmed'}</h2>
+        <div class="summary">
+          <div><strong>${esc(b.product.name)} Demo</strong> · ${b.product.durationMinutes} min</div>
+          <div>👤 ${esc(b.name)} (${esc(b.email)})</div>
+          <div>📅 ${esc(fmtDateTime(b.start, tz, { timeZoneName: 'short' }))}</div>
+          <div>📍 ${esc(b.product.location || 'Online')}</div>
+        </div>
+        ${cancelled || past ? '' : `
+          <div class="actions">
+            <a class="btn" target="_blank" rel="noopener" href="${esc(b.googleCalendarUrl)}">Add to Google Calendar</a>
+            <a class="btn ghost" href="/api/bookings/${encodeURIComponent(tok)}/ics">Download .ics</a>
+          </div>
+          <div style="margin-top:28px;text-align:left">
+            <label for="reason" style="font-weight:600;font-size:14px">Need to cancel? Let us know why (optional)</label>
+            <textarea id="reason" rows="3" style="width:100%;margin:6px 0 10px;padding:10px;border:1px solid #d1d5db;border-radius:8px"></textarea>
+            <div class="error hidden" id="err"></div>
+            <button class="btn danger" id="cancel">Cancel this demo</button>
+          </div>`}
+        <p style="margin-top:20px"><a href="/">${cancelled ? 'Book a new time' : 'Book another demo'}</a></p>`;
+      const c = $('#cancel');
+      if (c) c.onclick = async () => {
+        if (!confirm('Cancel this demo?')) return;
+        c.disabled = true;
+        try { render((await api(`/api/bookings/${encodeURIComponent(tok)}/cancel`, { method: 'POST', body: { reason: $('#reason').value } })).booking); }
+        catch (e) { $('#err').textContent = e.message; $('#err').classList.remove('hidden'); c.disabled = false; }
+      };
+    }
+    try { render((await api(`/api/bookings/${encodeURIComponent(tok)}`)).booking); }
+    catch (e) { box.innerHTML = `<h2>Booking not found</h2><p class="muted">The link may be incorrect.</p><p><a href="/">Book a demo</a></p>`; }
+  })();
+  </script>
+</body>
+</html>

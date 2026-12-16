@@ -1,0 +1,17 @@
+{
+  "name": "kgsoft-demo-booking",
+  "version": "1.0.0",
+  "description": "Calendly-style demo booking system for KG Soft products",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^6.9.16"
+  }
+}
