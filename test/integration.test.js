@@ -102,7 +102,7 @@ test('Google blocking, Meet creation and CRM webhooks', async (t) => {
   assert.strictEqual((await api('/api/bookings', { method: 'POST', body: { ...form, phone: '', start: `${DAY}T11:00:00.000Z` } })).status, 400);
 
   // 3. Book: Google event with Meet is created, CRM gets booking.created
-  const r = await api('/api/bookings', { method: 'POST', body: { ...form, phone: '00971 50-123 4567', start: `${DAY}T11:00:00.000Z` } });
+  const r = await api('/api/bookings', { method: 'POST', body: { ...form, phone: '00971 50-123 4567', ref: 'LEAD-00012', start: `${DAY}T11:00:00.000Z` } });
   assert.strictEqual(r.status, 201);
   assert.strictEqual(r.body.booking.meetingUrl, 'https://meet.google.com/abc-defg-hij');
   const ev = calls.google.find((c) => c.method === 'POST');
@@ -116,6 +116,7 @@ test('Google blocking, Meet creation and CRM webhooks', async (t) => {
   const b = created.body.booking;
   assert.strictEqual(b.customer.phone, '+971501234567');
   assert.strictEqual(b.customer.phoneDigits, '971501234567');
+  assert.strictEqual(b.crmRef, 'LEAD-00012');
   assert.strictEqual(b.meetingUrl, 'https://meet.google.com/abc-defg-hij');
   assert.strictEqual(b.product.name, 'Gas ERP');
   assert.match(b.startCustomerLocal, /3:00\s?pm/i); // 11:00 UTC = 3pm Dubai

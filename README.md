@@ -10,6 +10,8 @@ A self-hosted, Calendly-style booking system for scheduling product demos of
 - Times are shown in the visitor's own time zone (they can change it).
 - Confirmation page with **Add to Google Calendar**, **.ics download** and a private **manage / cancel** link.
 - Direct per-product links, e.g. `/?product=Wafi` — handy for product pages, emails and WhatsApp.
+- Links can pre-fill the form: `/?product=Wafi&name=…&email=…&phone=%2B9198…&company=…&ref=LEAD-00012`.
+  `ref` is sent back to the CRM as `booking.crmRef`, so the booking lands on that exact lead. The KGSOFT CRM builds these links for you ("Send booking link").
 
 **For your team** (`/admin`, password protected)
 - **Bookings:** upcoming / past / cancelled, filter by product, search, cancel, export to CSV.
@@ -91,7 +93,7 @@ Every event is a `POST` with a JSON body:
 
 Useful fields: `booking.customer.name/email/phone/phoneDigits/company`, `booking.product.name`,
 `booking.startCustomerLocal` (ready-to-print time in the customer's time zone), `booking.meetingUrl`,
-`booking.manageUrl` (customer's cancel link). The full example is shown in Admin → Integrations.
+`booking.manageUrl` (customer's cancel link), `booking.crmRef` (the `ref` from the link, or null). The full example is shown in Admin → Integrations.
 
 Headers: `X-KGSoft-Event`, `X-KGSoft-Delivery` (unique id — use it to ignore duplicates),
 `X-KGSoft-Timestamp`, and `X-KGSoft-Signature: sha256=<hex>` when a secret is set, where the hex is

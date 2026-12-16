@@ -5,7 +5,15 @@
     year: 0, month: 0,                 // month being viewed (0-based)
     slotsByDay: new Map(),             // 'YYYY-MM-DD' (visitor tz) -> [iso]
     day: null, slot: null,
+    prefill: {},                       // from the link: name, email, phone, company, ref (CRM lead number)
   };
+  {
+    const q = new URLSearchParams(location.search);
+    for (const k of ['name', 'email', 'phone', 'company', 'ref']) {
+      const v = (q.get(k) || '').trim();
+      if (v) state.prefill[k] = v.slice(0, k === 'email' ? 200 : 120);
+    }
+  }
   const pad = (n) => String(n).padStart(2, '0');
   const initials = (name) => {
     const w = name.trim().split(/\s+/);
@@ -179,7 +187,12 @@
     $('#side-when').classList.remove('hidden');
     $('#side-when-text').textContent = whenText(state.slot) + ` (${state.tz})`;
     $('#form-error').classList.add('hidden');
-    $('#f-name').focus();
+    for (const k of ['name', 'email', 'phone', 'company']) {
+      const el = $('#f-' + k);
+      if (state.prefill[k] && !el.value) el.value = state.prefill[k];
+    }
+    const firstEmpty = ['name', 'email', 'phone'].map((k) => $('#f-' + k)).find((el) => !el.value);
+    (firstEmpty || $('#f-notes')).focus();
   }
 
   $('#form').addEventListener('submit', async (e) => {
@@ -194,7 +207,7 @@
 
     $('#submit').disabled = true; $('#submit').textContent = 'Scheduling…';
     try {
-      const res = await api('/api/bookings', { method: 'POST', body: { ...f, productId: state.product.id, start: state.slot, timezone: state.tz } });
+      const res = await api('/api/bookings', { method: 'POST', body: { ...f, productId: state.product.id, start: state.slot, timezone: state.tz, ref: state.prefill.ref || '' } });
       showDone(res, f);
     } catch (ex) {
       fail(ex.message);

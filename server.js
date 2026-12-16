@@ -72,6 +72,7 @@ function crmPayload(b, extra = {}) {
         name: b.name, email: b.email, phone: b.phone || '', phoneDigits: (b.phone || '').replace(/\D/g, ''),
         company: b.company || '', notes: b.notes || '',
       },
+      crmRef: b.crmRef || null, // e.g. "LEAD-00012" when the customer opened a link sent from the CRM
       meetingUrl: b.meetingUrl || null, meetingProvider: b.meetingUrl ? 'google_meet' : null,
       calendarEventUrl: b.calendarEventUrl || null,
       manageUrl: manageUrl(b), icsUrl: `${BASE_URL}/api/bookings/${b.cancelToken}/ics`,
@@ -173,6 +174,7 @@ app.post('/api/bookings', async (req, res) => {
     end: new Date(start + product.durationMinutes * 60000).toISOString(),
     name, email,
     company: str(body.company, 160), phone, notes: str(body.notes, 2000),
+    crmRef: /^[A-Za-z0-9_-]{1,40}$/.test(str(body.ref, 40)) ? str(body.ref, 40) : '',
     timezone: time.isValidTimeZone(tz) ? tz : db.settings.timezone,
     createdAt: new Date().toISOString(),
     remindersSent: [], remindersSkipped: [],
