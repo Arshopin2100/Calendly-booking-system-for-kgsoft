@@ -102,10 +102,16 @@ if (git status --porcelain --untracked-files=no) {
   git status --short --untracked-files=no
   throw 'This checkout has local edits. Changes belong in GitHub, not on the server.'
 }
+$scriptHash = (Get-FileHash $PSCommandPath).Hash
 Exec 'git fetch' { git fetch --quiet origin $Branch }
 Exec 'git checkout' { git checkout --quiet $Branch }
 Exec 'git merge' { git merge --ff-only --quiet "origin/$Branch" }
 Write-Host "at $((git rev-parse --short HEAD).Trim())"
+# PowerShell has already loaded this file, so a newer install.ps1 only takes effect on the next run.
+if ((Get-FileHash $PSCommandPath).Hash -ne $scriptHash) {
+  Write-Host 'install.ps1 itself was updated. Run the same command again to finish with the new version.' -ForegroundColor Yellow
+  exit 2
+}
 
 Step 'Install packages'
 Exec 'npm ci' { cmd /c "npm ci --omit=dev --no-audit --no-fund" }
