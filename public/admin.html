@@ -4,15 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Demo Bookings — Admin</title>
+  <title>Demo Bookings — KG Soft Admin</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <meta name="theme-color" content="#025c8e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <style>
-    .wrap { max-width: 1180px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 20px 48px; }
+    .topbar .in { max-width: 1180px; }
+    .admin-tag { font: 700 12px var(--font-head); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); border-left: 1px solid var(--line); padding-left: 14px; }
+    .login-box { margin-top: 40px; }
+    .login-box img { width: 64px; height: 64px; margin-bottom: 6px; }
+    .swatches { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .swatches button { width: 24px; height: 24px; border-radius: 6px; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; }
     .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
     .top h1 { margin: 0; font-size: 22px; }
     .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
     .tabs button { border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 8px 16px; font-weight: 600; }
-    .tabs button.on { background: var(--text); color: #fff; border-color: var(--text); }
+    .tabs button { font-family: var(--font-head); color: var(--kg-navy); }
+    .tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .stat { position: relative; overflow: hidden; }
+    .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; }
+    .stat:nth-child(1)::before { background: var(--kg-blue); } .stat:nth-child(2)::before { background: var(--kg-teal); }
+    .stat:nth-child(3)::before { background: var(--kg-purple); } .stat:nth-child(4)::before { background: var(--kg-magenta); }
+    .stat b { font-family: var(--font-head); color: var(--kg-navy); }
     .panel { padding: 20px; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { padding: 14px 16px; }
@@ -63,9 +81,20 @@
   </style>
 </head>
 <body>
+  <header class="topbar"><div class="in">
+    <div style="display:flex;align-items:center;gap:14px">
+      <a class="logo" href="/admin"><img src="/brand/kgsoft-logo.png" alt="KG Soft Technologies"></a>
+      <span class="admin-tag">Demo admin</span>
+    </div>
+    <nav id="admin-nav" class="hidden">
+      <a href="/" target="_blank">Booking page ↗</a>
+      <a href="#" id="logout">Log out</a>
+    </nav>
+  </div></header>
   <div class="wrap">
     <!-- Login -->
-    <section id="login" class="card done hidden">
+    <section id="login" class="card done login-box hidden">
+      <img src="/brand/kgsoft-mark.png" alt="">
       <h2>Admin login</h2>
       <form id="login-form">
         <div class="fld"><input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" required></div>
@@ -77,11 +106,7 @@
     <!-- Dashboard -->
     <section id="app" class="hidden">
       <div class="top">
-        <h1>📅 Demo Bookings</h1>
-        <div style="display:flex;gap:8px">
-          <a class="btn ghost sm" href="/" target="_blank">Open booking page ↗</a>
-          <button class="btn ghost sm" id="logout">Log out</button>
-        </div>
+        <h1 style="color:var(--kg-navy)">Demo Bookings</h1>
       </div>
       <div class="tabs">
         <button data-tab="bookings" class="on">Bookings</button>
@@ -223,7 +248,8 @@
         <div class="fld"><label>Name *</label><input name="name" required></div>
         <div class="fld"><label>Tagline</label><input name="tagline" placeholder="e.g. Product demo"></div>
         <div class="fld"><label>Duration (minutes)</label><input name="durationMinutes" type="number" min="5" max="480" required></div>
-        <div class="fld"><label>Colour</label><input name="color" type="color" style="height:40px;padding:2px"></div>
+        <div class="fld"><label>Colour</label><input name="color" type="color" style="height:40px;padding:2px">
+          <div class="swatches" id="swatches"></div></div>
       </div>
       <div class="fld"><label>Location / meeting info</label><input name="location" placeholder="Google Meet, Zoom, office address…"></div>
       <div class="fld"><label>Description</label><textarea name="description" rows="4"></textarea></div>

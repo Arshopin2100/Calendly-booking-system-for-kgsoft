@@ -7,6 +7,10 @@
     day: null, slot: null,
   };
   const pad = (n) => String(n).padStart(2, '0');
+  const initials = (name) => {
+    const w = name.trim().split(/\s+/);
+    return (w.length > 1 ? w[0][0] + w[1][0] : name.slice(0, 2)).toUpperCase();
+  };
   const ymd = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 
   // ---------- Step 1: products ----------
@@ -19,15 +23,15 @@
     }
     const { companyName, products } = state.config;
     document.title = `Book a Demo — ${companyName}`;
-    $('#title').textContent = `Book a ${companyName} Demo`;
-    $('#footer').textContent = `© ${new Date().getFullYear()} ${companyName}`;
 
     $('#products').innerHTML = products.length ? products.map((p) => `
       <button class="product" style="--c:${esc(p.color)}" data-id="${esc(p.id)}">
+        <div class="badge">${esc(initials(p.name))}</div>
         <h3>${esc(p.name)}</h3>
         <div class="meta">⏱ ${p.durationMinutes} min · ${esc(p.tagline || 'Demo')}</div>
         <p>${esc(p.description)}</p>
-      </button>`).join('') : '<div class="loading">No demos are available right now. Please check back soon.</div>';
+        <span class="go">Book a demo <span aria-hidden="true">→</span></span>
+      </button>`).join('') : '<div class="card loading" style="grid-column:1/-1">No demos are available right now. Please check back soon.</div>';
     $('#products').addEventListener('click', (e) => {
       const btn = e.target.closest('.product');
       if (btn) selectProduct(btn.dataset.id);
@@ -50,7 +54,8 @@
 
   function show(id) {
     for (const s of ['#step-products', '#step-schedule', '#step-done']) $(s).classList.toggle('hidden', s !== id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const wrap = document.querySelector('.wrap');
+    if (window.scrollY > wrap.offsetTop) window.scrollTo({ top: Math.max(0, wrap.offsetTop - 140), behavior: 'smooth' });
   }
 
   // ---------- Step 2: calendar ----------
@@ -58,7 +63,7 @@
     const p = state.config.products.find((x) => x.id === id);
     if (!p) return;
     state.product = p; state.day = null; state.slot = null;
-    document.documentElement.style.setProperty('--brand', p.color);
+    document.documentElement.style.setProperty('--accent', p.color);
     $('#side-company').textContent = state.config.companyName;
     $('#side-name').textContent = `${p.name} Demo`;
     $('#side-duration').textContent = `${p.durationMinutes} min`;
@@ -158,7 +163,7 @@
       return;
     }
     history.replaceState(null, '', location.pathname);
-    document.documentElement.style.removeProperty('--brand');
+    document.documentElement.style.removeProperty('--accent');
     show('#step-products');
   });
 

@@ -3,26 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Book a Demo</title>
+  <title>Book a Demo — KG Soft Technologies</title>
+  <meta name="description" content="Book a live demo of Wafi, Telebridge, Gas ERP, Quinoa 1 and more from KG Soft Technologies.">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <meta name="theme-color" content="#025c8e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="wrap">
-    <div class="header">
-      <h1 id="title">Book a Demo</h1>
-      <p>Choose a product, pick a time that works for you, and we'll walk you through it live.</p>
-    </div>
+  <header class="topbar"><div class="in">
+    <a class="logo" href="https://kgsofttechnologies.com" target="_blank" rel="noopener"><img src="/brand/kgsoft-logo.png" alt="KG Soft Technologies — Turning Data Into Decisions"></a>
+    <nav>
+      <a href="https://kgsofttechnologies.com" target="_blank" rel="noopener">Our website</a>
+      <a class="cta" href="/">Book a Demo</a>
+    </nav>
+  </div></header>
+  <section class="hero"><div class="tiles" aria-hidden="true"></div><div class="in">
+    <div class="eyebrow">Turning Data Into Decisions</div>
+    <h1 id="title">Book a live product demo</h1>
+    <p>See KG Soft products in action. Choose a product, pick a time that suits you, and get a Google Meet link instantly.</p>
+    <div class="steps"><span><b>1</b>Choose a product</span><span><b>2</b>Pick a date &amp; time</span><span><b>3</b>Join on Google Meet</span></div>
+  </div></section>
 
+  <div class="wrap">
     <!-- Step 1: pick product -->
     <section id="step-products">
-      <div id="products" class="products"><div class="loading">Loading…</div></div>
+      <div id="products" class="products"><div class="card loading" style="grid-column:1/-1">Loading products…</div></div>
     </section>
 
     <!-- Steps 2 & 3: calendar + details -->
     <section id="step-schedule" class="card scheduler hidden">
       <aside class="side">
         <button class="back" id="back" aria-label="Back">←</button>
-        <div class="company" id="side-company"></div>
+        <div class="company"><img src="/brand/kgsoft-mark.png" alt=""><span id="side-company"></span></div>
         <h2 id="side-name"></h2>
         <div class="info">
           <div>⏱ <strong id="side-duration"></strong></div>
@@ -86,8 +103,12 @@
       <p style="margin-top:20px"><a href="/">Book another demo</a></p>
     </section>
 
-    <div class="footer" id="footer"></div>
   </div>
+  <footer class="footer"><div class="in">
+    <div class="brand"><img src="/brand/kgsoft-mark.png" alt=""><div><strong style="color:var(--kg-navy)">KG Soft Technologies</strong><div class="tagline">Turning Data Into Decisions</div></div></div>
+    <div>© <span class="year"></span> KG Soft Technologies · <a href="https://kgsofttechnologies.com" target="_blank" rel="noopener">kgsofttechnologies.com</a></div>
+  </div></footer>
+  <script>document.querySelectorAll('.year').forEach((e) => (e.textContent = new Date().getFullYear()));</script>
   <script src="/common.js"></script>
   <script src="/app.js"></script>
 </body>

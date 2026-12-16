@@ -11,7 +11,12 @@
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
     document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
   }
-  function logout() { token = null; sessionStorage.removeItem('adminToken'); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+  function logout() { token = null; sessionStorage.removeItem('adminToken'); $('#app').classList.add('hidden'); $('#admin-nav').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+
+  // KG Soft logo palette for product colours
+  const PALETTE = ['#025c8e', '#0e2a5c', '#9133a1', '#e56193', '#d2186c', '#e07a1f', '#008b9e', '#32ceb6'];
+  $('#swatches').innerHTML = PALETTE.map((c) => `<button type="button" title="${c}" data-sw="${c}" style="background:${c}"></button>`).join('');
+  $('#swatches').addEventListener('click', (e) => { if (e.target.dataset.sw) $('#prod-form').color.value = e.target.dataset.sw; });
 
   // ---------- Login ----------
   $('#login-form').addEventListener('submit', async (e) => {
@@ -22,12 +27,12 @@
       start();
     } catch (err) { $('#login-err').textContent = err.message; $('#login-err').classList.remove('hidden'); }
   });
-  $('#logout').onclick = logout;
+  $('#logout').onclick = (e) => { e.preventDefault(); logout(); };
 
   async function start() {
     try { await Promise.all([loadBookings(), loadProducts(), loadSettings()]); }
     catch { return; }
-    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#admin-nav').classList.remove('hidden');
   }
 
   // ---------- Tabs ----------
@@ -151,7 +156,7 @@
     const f = $('#prod-form');
     $('#prod-title').textContent = p ? `Edit ${p.name}` : 'Add product';
     f.name.value = p?.name || ''; f.tagline.value = p?.tagline || 'Product demo';
-    f.durationMinutes.value = p?.durationMinutes || 30; f.color.value = p?.color || '#2563eb';
+    f.durationMinutes.value = p?.durationMinutes || 30; f.color.value = p?.color || '#025c8e';
     f.location.value = p?.location ?? 'Online meeting (link sent after booking)';
     f.description.value = p?.description || ''; f.active.checked = p ? p.active : true;
     $('#prod-err').classList.add('hidden');

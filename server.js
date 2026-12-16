@@ -292,7 +292,7 @@ function cleanProduct(body, existing = {}) {
   if ('tagline' in body) p.tagline = str(body.tagline, 120);
   if ('description' in body) p.description = str(body.description, 2000);
   if ('location' in body) p.location = str(body.location, 200);
-  if ('color' in body) p.color = /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : '#2563eb';
+  if ('color' in body) p.color = /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : '#025c8e';
   if ('durationMinutes' in body) p.durationMinutes = Math.round(Number(body.durationMinutes));
   if ('active' in body) p.active = Boolean(body.active);
   if (!p.name) throw new Error('Product name is required');
@@ -304,7 +304,7 @@ app.get('/api/admin/products', (req, res) => res.json({ products: db.products })
 
 app.post('/api/admin/products', (req, res) => {
   try {
-    const p = cleanProduct({ durationMinutes: 30, active: true, color: '#2563eb', location: 'Online meeting (link sent after booking)', ...req.body }, { id: store.id() });
+    const p = cleanProduct({ durationMinutes: 30, active: true, color: '#025c8e', location: 'Online meeting (link sent after booking)', ...req.body }, { id: store.id() });
     db.products.push(p); store.save(); res.status(201).json({ product: p });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
