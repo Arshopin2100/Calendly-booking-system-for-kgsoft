@@ -119,7 +119,7 @@ if (-not (Test-Path $EnvFile)) {
   $newPassword = (node -e "process.stdout.write(require('crypto').randomBytes(12).toString('base64url'))")
   if (-not $newPassword -or $newPassword.Length -lt 12) { throw 'Could not make an admin password' }
   $lines = @(
-    '# Written by deploy\windows\install.ps1. Edit, then restart the service (Restart-Service ' + $Service + ').',
+    "# Written by deploy\windows\install.ps1. Edit, then restart the service (Restart-Service $Service).",
     "PORT=$Port",
     'HOST=127.0.0.1',
     "BASE_URL=https://$Domain",
@@ -142,6 +142,8 @@ if (-not (Test-Path $EnvFile)) {
   )
   [IO.File]::WriteAllText($EnvFile, (($lines -join "`r`n") + "`r`n"), (New-Object Text.UTF8Encoding($false)))
 }
+# Guard: an .env without PORT on its own line means the app would fall back to port 3000.
+if (-not (Read-DotEnv $EnvFile)['PORT']) { throw "$EnvFile has no PORT line. Delete it and run again to rewrite it." }
 
 Step 'Windows service'
 if (-not $existing) {
