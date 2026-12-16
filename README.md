@@ -59,6 +59,7 @@ npm start
 | `MAIL_FROM` | Sender, e.g. `"KG Soft Demos <demos@yourdomain.com>"` |
 | `NOTIFY_EMAIL` | Your team address that receives new-booking / cancellation notices |
 | `DATA_DIR` | Where data is stored (default `./data`) |
+| `HOST` | Address to listen on (default: all; `127.0.0.1` when behind a reverse proxy) |
 
 ## Google Calendar + Meet
 
@@ -105,6 +106,22 @@ is retried after 1 min, 5 min, 15 min, 1 h, 3 h and 12 h.
 Everything is stored in `data/db.json` (created on first run with the four starter products
 and Monday–Friday 09:00–13:00 and 14:00–18:00 hours). Back this file up. To deploy, use any Node host
 (VPS, Render, Railway, etc.) with a persistent disk for `data/`.
+
+### Windows server (Caddy + NSSM)
+
+On the KG Soft server, in PowerShell as Administrator:
+
+```powershell
+git clone https://github.com/Arshopin2100/Calendly-booking-system-for-kgsoft.git C:\apps\kgsoft-booking
+powershell -ExecutionPolicy Bypass -File C:\apps\kgsoft-booking\deploy\windows\install.ps1
+```
+
+It serves `https://book.kgsofttechnologies.com` from port 3030 (loopback only), keeps data in
+`C:\apps\kgsoft-booking-data`, installs the `KgsoftBooking` service, adds the Caddy block and prints the
+admin password once. Run the same `install.ps1` line again to update. Options: `-Domain`, `-Port`,
+`-NoCaddy`, `-NoHosts`. Because the server cannot reach its own public address, it maps the domain to
+127.0.0.1 in the hosts file, and the CRM webhook on that server should be the local one
+(`http://127.0.0.1:3010/api/v1/public/demo-bookings/<id>`).
 
 ## Tests
 

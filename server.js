@@ -469,7 +469,8 @@ const TICK_MS = Number(process.env.JOB_INTERVAL_MS || 60000);
 setInterval(tick, TICK_MS).unref();
 setTimeout(tick, 2000).unref();
 
-app.listen(PORT, () => {
+// HOST=127.0.0.1 keeps the app reachable only through the reverse proxy (default: all addresses).
+app.listen(PORT, process.env.HOST || undefined, () => {
   console.log(`Demo booking running at ${BASE_URL}`);
   console.log(`Admin dashboard:        ${BASE_URL}/admin`);
   console.log(`Google Calendar/Meet:   ${google.connected() ? 'connected' : google.configured() ? 'not connected (connect in Admin → Integrations)' : 'off (set GOOGLE_CLIENT_ID/SECRET)'}`);
